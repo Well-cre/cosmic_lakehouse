@@ -1,0 +1,39 @@
+resources:
+  jobs:
+    pipeline_cosmic_lakehouse:
+      name: pipeline_cosmic_lakehouse
+      max_concurrent_runs: 1
+      parameters:
+        - name: ano
+          default: "2026"
+        - name: extrair
+          default: "nao"
+      tasks:
+        - task_key: bronze_cad
+          notebook_task:
+            notebook_path: ../ingestao_bronza_Cosmic.py
+            base_parameters:
+              fonte: cad
+        - task_key: bronze_neows
+          notebook_task:
+            notebook_path: ../ingestao_bronza_Cosmic.py
+            base_parameters:
+              fonte: neows
+
+        - task_key: silver_cad
+          depends_on: [{ task_key: bronze_cad }]
+          notebook_task:
+            notebook_path: ../silver cosmic lakehouse.py
+            base_parameters:
+              fonte: cad
+        - task_key: silver_neows
+          depends_on: [{ task_key: bronze_neows }, { task_key: silver_cad }]
+          notebook_task:
+            notebook_path: ../silver cosmic lakehouse.py
+            base_parameters:
+              fonte: neows
+
+        - task_key: gold
+          depends_on: [{ task_key: silver_neows }]
+          notebook_task:
+            notebook_path: ../gold cosmic lakehouse.py

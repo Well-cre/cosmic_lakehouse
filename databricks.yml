@@ -1,0 +1,13 @@
+bundle:
+  name: cosmic_lakehouse
+
+include:
+  - resources/*.yml
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-3597ec58-4ea1.cloud.databricks.com
+      profile: dbc-3597ec58-4ea1
