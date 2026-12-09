@@ -104,8 +104,11 @@ ORDER BY mes, fonte
 # Tabela 4: Asteroides famosos - quando foi a ultima vez que passaram perto e quando voltarao
 # Fonte: JPL CAD API, consulta por designacao (2000-2100, ate 0.25 au); nao usa a Silver
 import requests
+import time
+import logging
 from datetime import datetime, timezone
 from pyspark.sql import Row
+from pyspark.sql.types import StructType, StructField, StringType, TimestampType, DoubleType
 
 AU_KM = 149_597_870.7
 
@@ -123,26 +126,48 @@ FAMOSOS = {
 }
 
 agora = datetime.now(timezone.utc).replace(tzinfo=None)
+logger = logging.getLogger("nasa_si.gold.famosos")
 
 linhas_famosas = []
+primeira_requisicao = True
 for des, nome in FAMOSOS.items():
-    r = requests.get(
-        "https://ssd-api.jpl.nasa.gov/cad.api",
-        params={"des": des, "date-min": "2000-01-01", "date-max": "2100-01-01", "dist-max": "0.25"},
-        headers={"User-Agent": "nasa-space-intelligence/0.1 (cosmic-lakehouse)"},
-        timeout=60,
-    )
-    r.raise_for_status()
-    j = r.json()
-    idx = {c: i for i, c in enumerate(j["fields"])}
-    passadas, futuras = [], []
-    for linha in j.get("data") or []:
-        dt = datetime.strptime(linha[idx["cd"]], "%Y-%b-%d %H:%M")
-        dist_km = float(linha[idx["dist"]]) * AU_KM
-        vel_km_s = float(linha[idx["v_rel"]])
-        (futuras if dt > agora else passadas).append((dt, dist_km, vel_km_s))
-    ultima = max(passadas, default=None)
-    proxima = min(futuras, default=None)
+    j = None
+    for tentativa in range(2):
+        if not primeira_requisicao:
+            time.sleep(0.25)
+        primeira_requisicao = False
+        try:
+            r = requests.get(
+                "https://ssd-api.jpl.nasa.gov/cad.api",
+                params={"des": des, "date-min": "2000-01-01", "date-max": "2100-01-01", "dist-max": "0.25"},
+                headers={"User-Agent": "nasa-space-intelligence/0.1 (cosmic-lakehouse)"},
+                timeout=60,
+            )
+            r.raise_for_status()
+            j = r.json()
+            break
+        except requests.RequestException as exc:
+            if tentativa == 0:
+                logger.warning("Falha ao consultar JPL CAD API para %s (%s); tentando novamente.", des, exc)
+            else:
+                logger.warning("Falha definitiva ao consultar JPL CAD API para %s apos retry: %s", des, exc)
+
+    ultima, proxima = None, None
+    if j is not None:
+        try:
+            idx = {c: i for i, c in enumerate(j["fields"])}
+            passadas, futuras = [], []
+            for linha in j.get("data") or []:
+                dt = datetime.strptime(linha[idx["cd"]], "%Y-%b-%d %H:%M")
+                dist_km = float(linha[idx["dist"]]) * AU_KM
+                vel_km_s = float(linha[idx["v_rel"]])
+                (futuras if dt > agora else passadas).append((dt, dist_km, vel_km_s))
+            ultima = max(passadas, default=None)
+            proxima = min(futuras, default=None)
+        except (KeyError, TypeError, ValueError) as exc:
+            logger.warning("Resposta invalida da JPL CAD API para %s: %s", des, exc)
+            ultima, proxima = None, None
+
     linhas_famosas.append(Row(
         nome_famoso=nome,
         designacao=des,
@@ -154,7 +179,18 @@ for des, nome in FAMOSOS.items():
         proxima_velocidade_km_s=proxima[2] if proxima else None,
     ))
 
-spark.createDataFrame(linhas_famosas).createOrReplaceTempView("asteroides_famosos_tmp")
+schema_famosos = StructType([
+    StructField("nome_famoso", StringType(), True),
+    StructField("designacao", StringType(), True),
+    StructField("ultima_aproximacao_em", TimestampType(), True),
+    StructField("ultima_distancia_km", DoubleType(), True),
+    StructField("ultima_velocidade_km_s", DoubleType(), True),
+    StructField("proxima_aproximacao_em", TimestampType(), True),
+    StructField("proxima_distancia_km", DoubleType(), True),
+    StructField("proxima_velocidade_km_s", DoubleType(), True),
+])
+
+spark.createDataFrame(linhas_famosas, schema=schema_famosos).createOrReplaceTempView("asteroides_famosos_tmp")
 
 spark.sql("""
 CREATE OR REPLACE TABLE nasa_si.gold.asteroides_famosos_ultima_proxima
