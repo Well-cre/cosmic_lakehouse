@@ -42,8 +42,10 @@
 # COMMAND ----------
 
 import calendar
+import glob
 import json
 import os
+import re
 import time
 from datetime import date, timedelta
 
@@ -77,23 +79,6 @@ def obter_nasa_api_key(scope: str = "nasa_si", key_name: str = "neows_api_key") 
         pass
 
     return os.getenv("NASA_API_KEY", "").strip() or "DEMO_KEY"
-
-
-# ... seus dbutils.widgets.* continuam aqui ...
-
-NASA_API_KEY = obter_nasa_api_key()
-
-
-FONTES = {
-    "cad": {
-        "url": "https://ssd-api.jpl.nasa.gov/cad.api",
-        "janela_dias": 31,
-    },
-    "neows": {
-        "url": "https://api.nasa.gov/neo/rest/v1/feed",
-        "janela_dias": 7,
-    },
-}
 
 try:
     dbutils.widgets.remove("nasa_api_key")
@@ -141,7 +126,6 @@ def chamar_api(url: str, params: dict, tentativas: int = 5) -> dict:
         return r.json()
     raise RuntimeError(f"Falha apos {tentativas} tentativas em {url}")
 
-
 def _intervalos_do_mes(ano: int, mes: int, passo_dias: int) -> list[tuple[date, date]]:
     inicio_mes = date(ano, mes, 1)
     ultimo_dia = calendar.monthrange(ano, mes)[1]
@@ -155,6 +139,43 @@ def _intervalos_do_mes(ano: int, mes: int, passo_dias: int) -> list[tuple[date, 
         atual = bloco_fim + timedelta(days=1)
     return blocos
 
+def descobrir_intervalo_incremental(
+    landing: str,
+    tabela: str,
+    ano: int,
+    reprocessar_ultimo_mes: bool = False,
+) -> tuple[int, int]:
+    hoje = date.today()
+    mes_fim = hoje.month if ano == hoje.year else (0 if ano > hoje.year else 12)
+    if mes_fim == 0:
+        return 1, 0
+
+    meses_existentes = set()
+
+    arquivos = glob.glob(f"{landing}/ano={ano}/mes=*.json")
+    for arq in arquivos:
+        m = re.search(r"mes=([0-9]{2})\.json$", arq)
+        if m and os.path.getsize(arq) > 0:
+            meses_existentes.add(int(m.group(1)))
+
+    if spark.catalog.tableExists(tabela):
+        rows = (
+            spark.table(tabela)
+            .filter(F.col("ano") == ano)
+            .select(F.regexp_extract("_source_file", r"mes=([0-9]+)", 1).alias("mes"))
+            .distinct()
+            .collect()
+        )
+        for r in rows:
+            if r.mes and r.mes.isdigit():
+                meses_existentes.add(int(r.mes))
+
+    if not meses_existentes:
+        return 1, mes_fim
+
+    ultimo_mes = max(meses_existentes)
+    mes_inicio = ultimo_mes if reprocessar_ultimo_mes else (ultimo_mes + 1)
+    return mes_inicio, mes_fim
 
 def extrair_mes_cad(cfg: dict, ano: int, mes: int) -> tuple[dict, int]:
     ultimo_dia = calendar.monthrange(ano, mes)[1]
@@ -183,7 +204,6 @@ def extrair_mes_cad(cfg: dict, ano: int, mes: int) -> tuple[dict, int]:
         "records": registros,
     }
     return payload, len(registros)
-
 
 def extrair_mes_neows(cfg: dict, ano: int, mes: int, api_key: str) -> tuple[dict, int]:
     blocos = _intervalos_do_mes(ano, mes, cfg["janela_dias"])
@@ -224,7 +244,6 @@ def extrair_mes_neows(cfg: dict, ano: int, mes: int, api_key: str) -> tuple[dict
     }
     return payload, len(registros)
 
-
 def extrair_mes(fonte: str, cfg: dict, ano: int, mes: int, api_key: str) -> int:
     if fonte == "cad":
         payload, total_mes = extrair_mes_cad(cfg, ano, mes)
@@ -239,10 +258,21 @@ def extrair_mes(fonte: str, cfg: dict, ano: int, mes: int, api_key: str) -> int:
         json.dump(payload, f, ensure_ascii=False)
     return total_mes
 
+def extrair_incremental(fonte: str, cfg: dict, ano: int, api_key: str, landing: str, tabela: str):
+    mes_ini, mes_fim = descobrir_intervalo_incremental(
+        landing=landing,
+        tabela=tabela,
+        ano=ano,
+        reprocessar_ultimo_mes=False,
+    )
 
-def extrair_ano(fonte: str, cfg: dict, ano: int, api_key: str):
+    if mes_ini > mes_fim:
+        print(f"✓ {fonte} ({ano}): já atualizado até o mês {mes_fim:02d}. Nenhum mês novo para extrair.")
+        return
+
+    print(f"Extraindo {fonte} ({ano}) incrementalmente: meses {mes_ini:02d} até {mes_fim:02d}")
     falhas, total = [], 0
-    for mes in range(1, 13):
+    for mes in range(mes_ini, mes_fim + 1):
         try:
             n = extrair_mes(fonte, cfg, ano, mes, api_key)
             total += n
@@ -251,20 +281,15 @@ def extrair_ano(fonte: str, cfg: dict, ano: int, api_key: str):
             falhas.append((f"{ano}-{mes:02d}", str(erro)))
             print(f"✗ {ano}-{mes:02d}  {erro}")
         time.sleep(1)
-    print(f"total  {total:,} registros".replace(",", "."))
+
+    print(f"total incremental  {total:,} registros".replace(",", "."))
     if falhas:
         raise Exception(f"{len(falhas)} mes(es) falharam: {falhas}")
 
 # COMMAND ----------
 
-chave_lida = dbutils.secrets.get(scope="nasa_si", key="neows_api_key")
-print("Tamanho:", len(chave_lida))
-print("Inicio/Fim:", repr(chave_lida[:5]), repr(chave_lida[-5:]))
-
-# COMMAND ----------
-
 if EXTRAIR:
-    extrair_ano(FONTE, cfg, ANO, NASA_API_KEY)
+    extrair_incremental(FONTE, cfg, ANO, NASA_API_KEY, LANDING, TABELA)
 else:
     print("extrair=nao: usando o que já está na landing (plano B)")
 
