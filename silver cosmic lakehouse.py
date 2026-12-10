@@ -42,6 +42,7 @@
 
 # COMMAND ----------
 
+from datetime import timedelta
 from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
@@ -63,12 +64,28 @@ print(f"fonte={FONTE}  {BRONZE} -> {SILVER}")
 
 # COMMAND ----------
 
-bronze_df = spark.table(BRONZE)
+bronze_raw_df = spark.table(BRONZE)
 print("Schema da Bronze:")
-bronze_df.printSchema()
+bronze_raw_df.printSchema()
 
-total_bronze = bronze_df.count()
+total_bronze = bronze_raw_df.count()
 print(f"Total de registros na Bronze ({BRONZE}): {total_bronze:,}".replace(",", "."))
+
+watermark_row = (
+    spark.table(SILVER)
+    .filter(F.col("fonte") == FONTE)
+    .agg(F.max("_atualizado_na_silver").alias("ultima_atualizacao"))
+    .first()
+)
+ultima_atualizacao = watermark_row["ultima_atualizacao"] if watermark_row else None
+
+if ultima_atualizacao is not None and "_ingested_at" in bronze_raw_df.columns:
+    corte_incremental = ultima_atualizacao - timedelta(minutes=5)
+    bronze_df = bronze_raw_df.filter(F.col("_ingested_at") >= F.lit(corte_incremental))
+    print(f"Carga incremental ativa (_ingested_at >= {corte_incremental}): {bronze_df.count():,} lote(s)".replace(",", "."))
+else:
+    bronze_df = bronze_raw_df
+    print("Carga inicial completa da Bronze selecionada.")
 
 # COMMAND ----------
 
@@ -90,15 +107,30 @@ for t in ["nasa_si.bronze.cad_raw", "nasa_si.bronze.neows_raw"]:
 AU_EM_KM = 149597870.7
 
 
+def _col_origem_arquivo(df):
+    if "_source_file" in df.columns:
+        return F.coalesce(F.col("_source_file").cast("string"), F.col("fonte").cast("string"))
+    return F.col("fonte").cast("string")
+
+
+def _col_ingested_at(df):
+    if "_ingested_at" in df.columns:
+        return F.col("_ingested_at").cast("timestamp")
+    return F.current_timestamp().cast("timestamp")
+
+
 def normalizar_cad(df):
+    origem_expr = _col_origem_arquivo(df)
+    ingested_expr = _col_ingested_at(df)
     base = df.select(
         F.explode("records").alias("r"),
-        F.col("fonte").alias("fonte_lote"),
+        origem_expr.alias("fonte_lote"),
+        ingested_expr.alias("ingested_at_lote"),
     )
     return base.select(
         F.col("r.des").cast("string").alias("designacao_objeto"),
         F.to_timestamp(F.col("r.cd"), "yyyy-MMM-dd HH:mm").alias("aproximacao_em"),
-        F.current_timestamp().alias("atualizado_em"),
+        F.col("ingested_at_lote").cast("timestamp").alias("atualizado_em"),
         F.col("r.dist").cast("double").alias("distancia_min_au"),
         (F.col("r.dist").cast("double") * F.lit(AU_EM_KM)).alias("distancia_min_km"),
         F.col("r.v_rel").cast("double").alias("velocidade_rel_km_s"),
@@ -120,10 +152,13 @@ def normalizar_cad(df):
 
 
 def normalizar_neows(df):
+    origem_expr = _col_origem_arquivo(df)
+    ingested_expr = _col_ingested_at(df)
     base = (
         df.select(
             F.explode("records").alias("neo"),
-            F.col("fonte").alias("fonte_lote"),
+            origem_expr.alias("fonte_lote"),
+            ingested_expr.alias("ingested_at_lote"),
         )
         .withColumn("cad_item", F.explode("neo.close_approach_data"))
     )
@@ -137,7 +172,7 @@ def normalizar_neows(df):
             F.to_timestamp(F.col("cad_item.close_approach_date_full"), "yyyy-MMM-dd HH:mm"),
             F.to_timestamp(F.col("cad_item.close_approach_date"), "yyyy-MM-dd"),
         ).alias("aproximacao_em"),
-        F.current_timestamp().alias("atualizado_em"),
+        F.col("ingested_at_lote").cast("timestamp").alias("atualizado_em"),
         F.col("cad_item.miss_distance.astronomical").cast("double").alias("distancia_min_au"),
         F.col("cad_item.miss_distance.kilometers").cast("double").alias("distancia_min_km"),
         F.col("cad_item.relative_velocity.kilometers_per_second").cast("double").alias("velocidade_rel_km_s"),
