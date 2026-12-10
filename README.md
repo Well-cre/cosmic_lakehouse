@@ -50,15 +50,15 @@ nasa_si (Catalog)
 
 ## Orquestração do Job (`pipeline_cosmic_lakehouse`)
 
-O workflow é executado em compute **Serverless** e gerenciado pelo Databricks Asset Bundle (`resources/cosmic_job.yml`) com o seguinte DAG de dependências[cite: 8, 9]:
+O workflow é executado em compute **Serverless** e gerenciado pelo Databricks Asset Bundle (`resources/cosmic_job.yml`) com o seguinte DAG de dependências:
 
 ```mermaid
 flowchart LR
-    bronze_neows["<b>bronze_neows</b><br/>ingestao_bronza_Cosmic<br/><i>Serverless</i>"]
-    bronze_cad["<b>bronze_cad</b><br/>ingestao_bronza_Cosmic<br/><i>Serverless</i>"]
-    silver_cad["<b>silver_cad</b><br/>silver cosmic lakehouse<br/><i>Serverless</i>"]
-    silver_neows["<b>silver_neows</b><br/>silver cosmic lakehouse<br/><i>Serverless</i>"]
-    gold["<b>gold</b><br/>gold cosmic lakehouse<br/><i>Serverless</i>"]
+    bronze_cad["bronze_cad<br/>ingestao_bronza_Cosmic<br/>Serverless"]
+    bronze_neows["bronze_neows<br/>ingestao_bronza_Cosmic<br/>Serverless"]
+    silver_cad["silver_cad<br/>silver cosmic lakehouse<br/>Serverless"]
+    silver_neows["silver_neows<br/>silver cosmic lakehouse<br/>Serverless"]
+    gold["gold<br/>gold cosmic lakehouse<br/>Serverless"]
 
     bronze_cad --> silver_cad
     bronze_neows --> silver_neows
