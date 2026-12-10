@@ -47,6 +47,11 @@ nasa_si (Catalog)
 ```
 
 ---
+### Dashboard Executivo (Databricks AI/BI)
+
+Painel **Monitoramento NEOs — Asteroides e Objetos Próximos à Terra** conectado diretamente à camada `nasa_si.gold`, apresentando KPIs consolidados (`3.488` aproximações monitoradas, `190` objetos PHA distintos, menor distância de `7.489,83 km` e velocidade média de `11,07 km/s`), distribuição por fonte (JPL CAD vs NASA NeoWs), evolução mensal, dispersão distância × velocidade e histórico de asteroides famosos (2000–2100).
+
+![Dashboard Monitoramento NEOs](docs/assets/dashboard_neos.png)
 
 ## Decisões de Arquitetura, Modelagem e Perguntas de Negócio
 
