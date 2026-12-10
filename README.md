@@ -44,7 +44,23 @@ nasa_si (Catalog)
         ├── objetos_maior_proximidade          # Top 200 aproximações mais próximas da Terra
         ├── objetos_perigosos_pha              # Recorte de objetos potencialmente perigosos (PHA)
         └── asteroides_famosos_ultima_proxima  # Histórico e próximas passagens (2000–2100) de 10 NEOs célebres
-```[cite: 2]
+```
+
+---
+
+## Decisões de Arquitetura, Modelagem e Perguntas de Negócio
+
+### 1. Perguntas Respondidas pela Camada Gold
+- **Evolução temporal por fonte (`nasa_si.gold.aproximacoes_por_mes_fonte`):** Como evolui mensalmente o volume de aproximações registradas, bem como as distâncias mínimas e velocidades relativas entre as fontes **JPL CAD** e **NASA NeoWs**?
+- **Objetos com maior proximidade da Terra (`nasa_si.gold.objetos_maior_proximidade`):** Quais são os 200 eventos com menor distância mínima da Terra (`distancia_min_km`) registrados no lakehouse?
+- **Objetos potencialmente perigosos (`nasa_si.gold.objetos_perigosos_pha`):** Quais eventos envolvem asteroides classificados como potencialmente perigosos (**PHA**) e quais suas características de distância e velocidade?
+- **Histórico e próximas passagens de asteroides famosos (`nasa_si.gold.asteroides_famosos_ultima_proxima`):** Quando ocorreu a última aproximação e quando ocorrerá a próxima passagem (janela **2000–2100**) de 10 NEOs célebres monitorados pela JPL CAD API?
+
+### 2. Decisões de Modelagem na Camada Silver (`nasa_si.silver.aproximacoes_asteroides`)
+- **Grão:** `1 linha por evento de aproximação por fonte`, consolidando as ocorrências orbitais da JPL CAD e da NASA NeoWs em um contrato único.
+- **Chave Primária:** Chave composta `(fonte, id_evento)`, identificando de forma única cada evento dentro de sua respectiva origem.
+- **Controle de Versão e Idempotência:** Watermark incremental baseado em `_ingested_at` / `atualizado_em`. A operação `MERGE INTO` atualiza um registro existente apenas quando `s.atualizado_em > t.atualizado_em`, garantindo que reexecuções sem novos lotes resultem em **0 linhas afetadas**.
+- **Escopo e Contagem de Linhas:** Consolidação dos eventos válidos de aproximação de asteroides das fontes `cad` e `neows` após aplicação das regras de Data Quality (descarte de chaves/datas nulas, valores físicos não positivos e duplicidades), registrando explicitamente no log de execução do notebook a contagem de linhas lidas da Bronze, descartadas por regra e persistidas na Silver.
 
 ---
 
@@ -64,7 +80,7 @@ O workflow é executado em compute **Serverless** e gerenciado pelo Databricks A
 | **`bronze_neows`** | `ingestao_bronza_Cosmic.py` | `fonte: neows` | — | Ingestão incremental da fonte NASA NeoWs para `nasa_si.bronze.neows_raw` |
 | **`silver_cad`** | `silver cosmic lakehouse.py` | `fonte: cad` | `bronze_cad` | Normalização, Data Quality e `MERGE` idempotente dos eventos CAD |
 | **`silver_neows`** | `silver cosmic lakehouse.py` | `fonte: neows` | `bronze_neows`, `silver_cad` | Normalização, Data Quality e `MERGE` idempotente dos eventos NeoWs (sequencial para evitar conflito de escrita na mesma tabela Delta) |
-| **`gold`** | `gold cosmic lakehouse.py` | — | `silver_neows` | Geração das 4 tabelas analíticas na `nasa_si.gold` e reconciliação com a Silver |[cite: 1, 2, 3, 4, 5, 6]
+| **`gold`** | `gold cosmic lakehouse.py` | — | `silver_neows` | Geração das 4 tabelas analíticas na `nasa_si.gold` e reconciliação com a Silver |
 
 ---
 
