@@ -52,19 +52,10 @@ nasa_si (Catalog)
 
 O workflow é executado em compute **Serverless** e gerenciado pelo Databricks Asset Bundle (`resources/cosmic_job.yml`) com o seguinte DAG de dependências:
 
-```mermaid
-flowchart LR
-    bronze_cad["bronze_cad<br/>ingestao_bronza_Cosmic<br/>Serverless"]
-    bronze_neows["bronze_neows<br/>ingestao_bronza_Cosmic<br/>Serverless"]
-    silver_cad["silver_cad<br/>silver cosmic lakehouse<br/>Serverless"]
-    silver_neows["silver_neows<br/>silver cosmic lakehouse<br/>Serverless"]
-    gold["gold<br/>gold cosmic lakehouse<br/>Serverless"]
-
-    bronze_cad --> silver_cad
-    bronze_neows --> silver_neows
-    silver_cad --> silver_neows
-    silver_neows --> gold
-```
+```text
+[bronze_cad] ---> [silver_cad] ─┐
+                                ├─> [silver_neows] ---> [gold]
+[bronze_neows] ─────────────────┘
 
 | Task | Notebook | Parâmetros | Dependências | Função no Pipeline |
 | :--- | :--- | :--- | :--- | :--- |
