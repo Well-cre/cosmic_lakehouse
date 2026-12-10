@@ -1,0 +1,815 @@
+{
+  "datasets": [
+    {
+      "name": "af12207f",
+      "displayName": "aproximacoes_por_mes_fonte",
+      "config": {
+        "version": "1.1",
+        "source": "nasa_si.gold.aproximacoes_por_mes_fonte",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "83233884",
+      "displayName": "asteroides_famosos_ultima_proxima",
+      "config": {
+        "version": "1.1",
+        "source": "nasa_si.gold.asteroides_famosos_ultima_proxima",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "11809ca7",
+      "displayName": "objetos_maior_proximidade",
+      "config": {
+        "version": "1.1",
+        "source": "nasa_si.gold.objetos_maior_proximidade",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    },
+    {
+      "name": "7b3cfa27",
+      "displayName": "objetos_perigosos_pha",
+      "config": {
+        "version": "1.1",
+        "source": "nasa_si.gold.objetos_perigosos_pha",
+        "dimensions": [
+          {
+            "expr": "source.*"
+          }
+        ],
+        "measures": [
+          {
+            "name": "count",
+            "expr": "COUNT(*)",
+            "comment": "Represents the total number of rows in the dataset. Use this measure to count all",
+            "displayName": "Count"
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "22f56b7a",
+      "displayName": "Untitled page",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_total_aproximacoes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "af12207f",
+                  "fields": [
+                    {
+                      "name": "sum(total_aproximacoes)",
+                      "expression": "SUM(`total_aproximacoes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total de Aproximações"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_aproximacoes)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_objetos_pha",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "7b3cfa27",
+                  "fields": [
+                    {
+                      "name": "countdistinct(designacao_objeto)",
+                      "expression": "COUNT(DISTINCT `designacao_objeto`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Objetos Potencialmente Perigosos (PHA)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "countdistinct(designacao_objeto)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_menor_distancia",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "11809ca7",
+                  "fields": [
+                    {
+                      "name": "min(distancia_min_km)",
+                      "expression": "MIN(`distancia_min_km`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Menor Distância Mínima (km)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "min(distancia_min_km)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_velocidade_media",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "11809ca7",
+                  "fields": [
+                    {
+                      "name": "avg(velocidade_rel_km_s)",
+                      "expression": "AVG(`velocidade_rel_km_s`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Velocidade Relativa Média (km/s)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(velocidade_rel_km_s)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "donut_fonte",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "af12207f",
+                  "fields": [
+                    {
+                      "name": "sum(total_aproximacoes)",
+                      "expression": "SUM(`total_aproximacoes`)"
+                    },
+                    {
+                      "name": "fonte",
+                      "expression": "`fonte`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Aproximações por Fonte"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sum(total_aproximacoes)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "total_aproximacoes"
+                },
+                "color": {
+                  "fieldName": "fonte",
+                  "displayName": "fonte",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "linha_evolucao_mensal",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "af12207f",
+                  "fields": [
+                    {
+                      "name": "fonte",
+                      "expression": "`fonte`"
+                    },
+                    {
+                      "name": "mes",
+                      "expression": "`mes`"
+                    },
+                    {
+                      "name": "sum(total_aproximacoes)",
+                      "expression": "SUM(`total_aproximacoes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Evolução Mensal por Fonte"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "mes",
+                  "displayName": "mes",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(total_aproximacoes)",
+                  "displayName": "total_aproximacoes",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "fonte",
+                  "displayName": "fonte",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 4,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "tabela_objetos_proximos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "11809ca7",
+                  "fields": [
+                    {
+                      "name": "designacao_objeto",
+                      "expression": "`designacao_objeto`"
+                    },
+                    {
+                      "name": "fonte",
+                      "expression": "`fonte`"
+                    },
+                    {
+                      "name": "aproximacao_em",
+                      "expression": "`aproximacao_em`"
+                    },
+                    {
+                      "name": "distancia_min_km",
+                      "expression": "`distancia_min_km`"
+                    },
+                    {
+                      "name": "distancia_min_au",
+                      "expression": "`distancia_min_au`"
+                    },
+                    {
+                      "name": "velocidade_rel_km_s",
+                      "expression": "`velocidade_rel_km_s`"
+                    },
+                    {
+                      "name": "diametro_estimado_km",
+                      "expression": "`diametro_estimado_km`"
+                    },
+                    {
+                      "name": "potencialmente_perigoso",
+                      "expression": "`potencialmente_perigoso`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Objetos Mais Próximos da Terra"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "designacao_objeto"
+                  },
+                  {
+                    "fieldName": "fonte"
+                  },
+                  {
+                    "fieldName": "aproximacao_em"
+                  },
+                  {
+                    "fieldName": "distancia_min_km"
+                  },
+                  {
+                    "fieldName": "distancia_min_au"
+                  },
+                  {
+                    "fieldName": "velocidade_rel_km_s"
+                  },
+                  {
+                    "fieldName": "diametro_estimado_km"
+                  },
+                  {
+                    "fieldName": "potencialmente_perigoso"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "tabela_asteroides_famosos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "83233884",
+                  "fields": [
+                    {
+                      "name": "nome_famoso",
+                      "expression": "`nome_famoso`"
+                    },
+                    {
+                      "name": "designacao",
+                      "expression": "`designacao`"
+                    },
+                    {
+                      "name": "ultima_aproximacao_em",
+                      "expression": "`ultima_aproximacao_em`"
+                    },
+                    {
+                      "name": "ultima_distancia_km",
+                      "expression": "`ultima_distancia_km`"
+                    },
+                    {
+                      "name": "ultima_velocidade_km_s",
+                      "expression": "`ultima_velocidade_km_s`"
+                    },
+                    {
+                      "name": "proxima_aproximacao_em",
+                      "expression": "`proxima_aproximacao_em`"
+                    },
+                    {
+                      "name": "proxima_distancia_km",
+                      "expression": "`proxima_distancia_km`"
+                    },
+                    {
+                      "name": "proxima_velocidade_km_s",
+                      "expression": "`proxima_velocidade_km_s`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Asteroides Famosos — Última e Próxima Passagem"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "nome_famoso"
+                  },
+                  {
+                    "fieldName": "designacao"
+                  },
+                  {
+                    "fieldName": "ultima_aproximacao_em"
+                  },
+                  {
+                    "fieldName": "ultima_distancia_km"
+                  },
+                  {
+                    "fieldName": "ultima_velocidade_km_s"
+                  },
+                  {
+                    "fieldName": "proxima_aproximacao_em"
+                  },
+                  {
+                    "fieldName": "proxima_distancia_km"
+                  },
+                  {
+                    "fieldName": "proxima_velocidade_km_s"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "scatter_distancia_velocidade",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "11809ca7",
+                  "fields": [
+                    {
+                      "name": "fonte",
+                      "expression": "`fonte`"
+                    },
+                    {
+                      "name": "designacao_objeto",
+                      "expression": "`designacao_objeto`"
+                    },
+                    {
+                      "name": "potencialmente_perigoso",
+                      "expression": "`potencialmente_perigoso`"
+                    },
+                    {
+                      "name": "distancia_min_km",
+                      "expression": "`distancia_min_km`"
+                    },
+                    {
+                      "name": "velocidade_rel_km_s",
+                      "expression": "`velocidade_rel_km_s`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Distância Mínima vs Velocidade Relativa"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "distancia_min_km",
+                  "displayName": "Distância mínima (km)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "velocidade_rel_km_s",
+                  "displayName": "Velocidade relativa (km/s)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "fonte",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "designacao_objeto"
+                  },
+                  {
+                    "fieldName": "potencialmente_perigoso"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 2,
+            "width": 4,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "filtro_fonte",
+            "queries": [
+              {
+                "name": "dashboards/01f1f439fcea1abea0c995b5fd24d9f3/datasets/01f1f43be52518df805222100b25469d_fonte",
+                "query": {
+                  "datasetName": "af12207f",
+                  "fields": [
+                    {
+                      "name": "fonte",
+                      "expression": "`fonte`"
+                    },
+                    {
+                      "name": "fonte_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f439fcea1abea0c995b5fd24d9f3/datasets/01f1f43bf64e1b819ba23739fa1b4a5b_fonte",
+                "query": {
+                  "datasetName": "11809ca7",
+                  "fields": [
+                    {
+                      "name": "fonte",
+                      "expression": "`fonte`"
+                    },
+                    {
+                      "name": "fonte_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1f439fcea1abea0c995b5fd24d9f3/datasets/01f1f43bf9381961a3c97ce0cc9c742a_fonte",
+                "query": {
+                  "datasetName": "7b3cfa27",
+                  "fields": [
+                    {
+                      "name": "fonte",
+                      "expression": "`fonte`"
+                    },
+                    {
+                      "name": "fonte_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Fonte (JPL CAD / NASA NeoWs)",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "fonte",
+                    "queryName": "dashboards/01f1f439fcea1abea0c995b5fd24d9f3/datasets/01f1f43be52518df805222100b25469d_fonte"
+                  },
+                  {
+                    "fieldName": "fonte",
+                    "queryName": "dashboards/01f1f439fcea1abea0c995b5fd24d9f3/datasets/01f1f43bf64e1b819ba23739fa1b4a5b_fonte"
+                  },
+                  {
+                    "fieldName": "fonte",
+                    "queryName": "dashboards/01f1f439fcea1abea0c995b5fd24d9f3/datasets/01f1f43bf9381961a3c97ce0cc9c742a_fonte"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_pha",
+            "queries": [
+              {
+                "name": "dashboards/01f1f439fcea1abea0c995b5fd24d9f3/datasets/01f1f43bf64e1b819ba23739fa1b4a5b_potencialmente_perigoso",
+                "query": {
+                  "datasetName": "11809ca7",
+                  "fields": [
+                    {
+                      "name": "potencialmente_perigoso",
+                      "expression": "`potencialmente_perigoso`"
+                    },
+                    {
+                      "name": "potencialmente_perigoso_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Classificação de Perigo (PHA)"
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "potencialmente_perigoso",
+                    "queryName": "dashboards/01f1f439fcea1abea0c995b5fd24d9f3/datasets/01f1f43bf64e1b819ba23739fa1b4a5b_potencialmente_perigoso"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
