@@ -44,7 +44,7 @@ nasa_si (Catalog)
         ├── objetos_maior_proximidade          # Top 200 aproximações mais próximas da Terra
         ├── objetos_perigosos_pha              # Recorte de objetos potencialmente perigosos (PHA)
         └── asteroides_famosos_ultima_proxima  # Histórico e próximas passagens (2000–2100) de 10 NEOs célebres
-```[cite: 7]
+```[cite: 2]
 
 ---
 
@@ -56,6 +56,7 @@ O workflow é executado em compute **Serverless** e gerenciado pelo Databricks A
 [bronze_cad] ---> [silver_cad] ─┐
                                 ├─> [silver_neows] ---> [gold]
 [bronze_neows] ─────────────────┘
+```
 
 | Task | Notebook | Parâmetros | Dependências | Função no Pipeline |
 | :--- | :--- | :--- | :--- | :--- |
@@ -63,7 +64,7 @@ O workflow é executado em compute **Serverless** e gerenciado pelo Databricks A
 | **`bronze_neows`** | `ingestao_bronza_Cosmic.py` | `fonte: neows` | — | Ingestão incremental da fonte NASA NeoWs para `nasa_si.bronze.neows_raw` |
 | **`silver_cad`** | `silver cosmic lakehouse.py` | `fonte: cad` | `bronze_cad` | Normalização, Data Quality e `MERGE` idempotente dos eventos CAD |
 | **`silver_neows`** | `silver cosmic lakehouse.py` | `fonte: neows` | `bronze_neows`, `silver_cad` | Normalização, Data Quality e `MERGE` idempotente dos eventos NeoWs (sequencial para evitar conflito de escrita na mesma tabela Delta) |
-| **`gold`** | `gold cosmic lakehouse.py` | — | `silver_neows` | Geração das 4 tabelas analíticas na `nasa_si.gold` e reconciliação com a Silver |[cite: 6, 7, 8]
+| **`gold`** | `gold cosmic lakehouse.py` | — | `silver_neows` | Geração das 4 tabelas analíticas na `nasa_si.gold` e reconciliação com a Silver |[cite: 1, 2, 3, 4, 5, 6]
 
 ---
 
