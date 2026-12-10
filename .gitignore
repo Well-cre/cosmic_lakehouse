@@ -2,3 +2,5 @@
 *.py[cod]
 .venv/
 .env
+
+.vscode/
