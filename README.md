@@ -100,6 +100,7 @@ O workflow é executado em compute **Serverless** e gerenciado pelo Databricks A
 - **Teste de funcionamento e idempotência:** Execução completa via `databricks bundle run pipeline_cosmic_lakehouse --target dev` confirmando sucesso em todas as 5 tasks (`bronze_cad`, `bronze_neows`, `silver_cad`, `silver_neows`, `gold`), reconciliação `bate = true` e `0` linhas afetadas na segunda execução sem novidades.
 - **Teste de segurança e governança:** Chaves de API protegidas via **Databricks Secrets** (nunca expostas no código ou no Git) e isolamento de dados no catálogo `nasa_si`.
 
+- **Auditoria de segurança e histórico Git:** Verificação do histórico de commits (`git log -S "api_key" -p` e `git log -S "DEMO_KEY" --oneline`) confirmando que nenhuma credencial pessoal ou segredo foi versionado no código ou em revisões anteriores, com toda a autenticação isolada via **Databricks Secrets**.
 ---
 
 ## Tecnologias, Linguagens e Bibliotecas
